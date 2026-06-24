@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/bin/python3 agent.py --lead '{\"lead_id\":\"LEAD-2026-001\",\"received_at\":\"2026-06-19T09:14:00-04:00\",\"channel\":\"website_form\",\"buyer_name\":\"Marcus Thompson\",\"buyer_email\":\"marcus.t@email.com\",\"buyer_phone\":\"305-555-0142\",\"message\":\"Hi, I am relocating to Miami for a new job at a tech company and I am looking for a 2-3 bedroom condo in Brickell or Downtown Miami. Budget is around $700K, ideally with a gym in the building and a balcony with a city view. Move-in needed by August.\"}')",
+      "Bash(.venv/bin/python3 agent.py --input data/sample_buyer_inquiries.json)"
+    ]
+  }
+}
