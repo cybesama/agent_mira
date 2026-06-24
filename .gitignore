@@ -22,7 +22,7 @@ env/
 *.sublime-workspace
 
 # Output and data
-output/
+
 *.log
 
 # macOS
