@@ -1,13 +1,6 @@
 """
 AgentMira Buyer Lead Intake Agent — LangGraph version
 ------------------------------------------------------
-Processes incoming buyer inquiries against the Miami MLS dataset and
-produces a Lead Brief (Markdown) for the realtor.
-
-Graph shape:
-    extract → search ──(< 3 results, attempt < 2)──► search  (retry with broadened criteria)
-                     ──(≥ 3 results OR attempt ≥ 2)──► rank → compile → END
-
 Usage:
     python agent.py --input data/sample_buyer_inquiries.json
     python agent.py --lead '{"lead_id": "LEAD-2026-013", "buyer_name": "Jane", "message": "..."}'
@@ -31,6 +24,7 @@ from tools import (
     extract_buyer_requirements,
     rank_and_explain_matches,
     search_mls_listings,
+    suggest_adjacent_neighborhoods,
 )
     
 
@@ -70,14 +64,16 @@ def node_search(state: AgentState) -> dict:
     property_types = profile.get("property_types") or None
     required_features = profile.get("required_features") or None
 
-    # First retry: drop neighborhood filter to search all of Miami
-    if attempts == 1 and neighborhoods:
-        notes = "Search broadened to all neighborhoods after initial query returned fewer than 3 results."
-        neighborhoods = []
-    # Second retry: also raise budget ceiling by 20%
-    elif attempts == 1 and budget_max:
-        budget_max = int(budget_max * 1.2)
-        notes = f"Budget ceiling raised 20% to ${budget_max:,} after broadened neighborhood search still returned fewer than 3 results."
+    if attempts == 1:
+        # After first search: add same-city sibling neighborhoods from the data
+        if neighborhoods:
+            siblings = suggest_adjacent_neighborhoods(neighborhoods)
+            neighborhoods = list(neighborhoods) + siblings
+            notes = f"Search expanded to include same-city areas ({', '.join(siblings) or 'none found'}) after initial query returned fewer than 3 results."
+        # Also raise budget ceiling 20%
+        if budget_max:
+            budget_max = int(budget_max * 1.2)
+            notes += f" Budget ceiling raised 20% to ${budget_max:,}."
 
     print("  → Searching MLS...", end="", flush=True)
     listings = search_mls_listings(
@@ -114,7 +110,7 @@ def node_compile(state: AgentState) -> dict:
     lead = state["lead"]
     print("  → Compiling brief...", end="", flush=True)
     brief = compile_lead_brief(
-        buyer_name=lead.get("buyer_name", "Unknown Buyer"),
+        buyer_name=lead.get("buyer_name") or "Anonymous",
         lead_id=lead.get("lead_id", "UNKNOWN"),
         channel=lead.get("channel", "unknown"),
         received_at=lead.get("received_at", ""),
